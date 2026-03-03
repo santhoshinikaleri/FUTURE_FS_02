@@ -8,7 +8,7 @@ import AddLeadModal from '../components/AddLeadModal';
 import Toast from '../components/Toast';
 import './Dashboard.css';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const Dashboard = () => {
   const { admin, logout } = useContext(AuthContext);
