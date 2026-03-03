@@ -1,43 +1,40 @@
 const { DataTypes } = require('sequelize');
 const bcrypt = require('bcryptjs');
-const { sequelize } = require('../config/db');
+const { sequelize } = require('../config/database');
 
-/**
- * Admin Model
- * Stores admin user credentials for authentication
- */
 const Admin = sequelize.define('Admin', {
   id: {
     type: DataTypes.INTEGER,
     primaryKey: true,
     autoIncrement: true
   },
-  username: {
-    type: DataTypes.STRING(100),
-    allowNull: false,
-    unique: true,
-    validate: {
-      notEmpty: true
-    }
-  },
   email: {
-    type: DataTypes.STRING(255),
+    type: DataTypes.STRING,
     allowNull: false,
     unique: true,
     validate: {
-      isEmail: true,
-      notEmpty: true
-    },
-    set(value) {
-      this.setDataValue('email', value.toLowerCase().trim());
+      isEmail: {
+        msg: 'Please enter a valid email'
+      }
     }
   },
   password: {
-    type: DataTypes.STRING(255),
+    type: DataTypes.STRING,
     allowNull: false,
     validate: {
-      len: [6, 255]
+      len: {
+        args: [6, 100],
+        msg: 'Password must be at least 6 characters'
+      }
     }
+  },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  role: {
+    type: DataTypes.STRING,
+    defaultValue: 'admin'
   }
 }, {
   tableName: 'admins',
@@ -59,8 +56,8 @@ const Admin = sequelize.define('Admin', {
 });
 
 // Instance method to compare password
-Admin.prototype.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+Admin.prototype.comparePassword = async function(enteredPassword) {
+  return await bcrypt.compare(enteredPassword, this.password);
 };
 
 module.exports = Admin;

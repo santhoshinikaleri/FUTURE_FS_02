@@ -1,85 +1,114 @@
+/**
+ * Seed Script for Mini CRM
+ * This script creates a demo admin user and some test leads
+ * Run this after setting up your database
+ */
+
 require('dotenv').config();
-const { sequelize } = require('./config/db');
+const { sequelize } = require('./config/database');
 const Admin = require('./models/Admin');
 const Lead = require('./models/Lead');
 
-/**
- * Database Seeder Script
- * Creates initial admin user and sample leads
- */
+// Sample data
+const sampleAdmin = {
+  name: 'Demo Admin',
+  email: 'demo@admin.com',
+  password: 'demo123' // Will be hashed automatically
+};
+
+const sampleLeads = [
+  {
+    name: 'John Smith',
+    email: 'john.smith@example.com',
+    phone: '+1 234 567 8900',
+    source: 'Website',
+    status: 'new',
+    notes: 'Interested in premium package'
+  },
+  {
+    name: 'Sarah Johnson',
+    email: 'sarah.j@example.com',
+    phone: '+1 234 567 8901',
+    source: 'LinkedIn',
+    status: 'contacted',
+    notes: 'Follow up next week'
+  },
+  {
+    name: 'Mike Williams',
+    email: 'mike.w@example.com',
+    phone: '+1 234 567 8902',
+    source: 'Referral',
+    status: 'converted',
+    notes: 'Successfully closed deal'
+  },
+  {
+    name: 'Emily Davis',
+    email: 'emily.davis@example.com',
+    phone: '+1 234 567 8903',
+    source: 'Website',
+    status: 'new',
+    notes: 'Asked about pricing'
+  },
+  {
+    name: 'David Brown',
+    email: 'david.brown@example.com',
+    phone: '',
+    source: 'LinkedIn',
+    status: 'contacted',
+    notes: 'Very interested, waiting for proposal'
+  },
+  {
+    name: 'Jessica Wilson',
+    email: 'jessica.w@example.com',
+    phone: '+1 234 567 8905',
+    source: 'Referral',
+    status: 'new',
+    notes: 'Referred by Mike Williams'
+  },
+  {
+    name: 'Robert Taylor',
+    email: 'robert.t@example.com',
+    phone: '+1 234 567 8906',
+    source: 'Website',
+    status: 'contacted',
+    notes: 'Scheduled demo for next Monday'
+  },
+  {
+    name: 'Jennifer Martinez',
+    email: 'jennifer.m@example.com',
+    phone: '+1 234 567 8907',
+    source: 'Other',
+    status: 'converted',
+    notes: 'Signed contract yesterday'
+  }
+];
+
+// Connect to database and seed
 const seedDatabase = async () => {
   try {
-    // Connect to MySQL
+    // Connect to database
     await sequelize.authenticate();
-    console.log('✅ Connected to MySQL');
+    console.log('✅ Connected to MySQL Database');
 
-    // Sync database (create tables if they don't exist)
-    await sequelize.sync({ force: true }); // force: true will drop and recreate tables
-    console.log('✅ Database synchronized');
-
-    // Clear existing data (already done by force: true)
-    console.log('🗑️  Cleared existing data');
+    // Sync models (create tables if they don't exist)
+    await sequelize.sync({ force: true }); // force: true will drop existing tables
+    console.log('🗑️  Database synced (tables created/reset)');
 
     // Create admin user
-    const admin = await Admin.create({
-      username: 'admin',
-      email: 'admin@crm.com',
-      password: 'admin123'
-    });
-    console.log('👤 Admin user created');
-    console.log('   Email: admin@crm.com');
-    console.log('   Password: admin123');
+    const admin = await Admin.create(sampleAdmin);
+    console.log('👤 Created demo admin user:');
+    console.log(`   Email: ${admin.email}`);
+    console.log(`   Password: demo123`);
 
     // Create sample leads
-    const sampleLeads = [
-      {
-        name: 'John Smith',
-        email: 'john.smith@example.com',
-        phone: '+1234567890',
-        source: 'Website',
-        status: 'new',
-        notes: 'Interested in our premium package'
-      },
-      {
-        name: 'Sarah Johnson',
-        email: 'sarah.j@example.com',
-        phone: '+1234567891',
-        source: 'LinkedIn',
-        status: 'contacted',
-        notes: 'Follow up next week'
-      },
-      {
-        name: 'Mike Williams',
-        email: 'mike.w@example.com',
-        phone: '+1234567892',
-        source: 'Referral',
-        status: 'converted',
-        notes: 'Successfully closed the deal'
-      },
-      {
-        name: 'Emily Davis',
-        email: 'emily.d@example.com',
-        phone: '+1234567893',
-        source: 'Website',
-        status: 'new',
-        notes: ''
-      },
-      {
-        name: 'Robert Brown',
-        email: 'robert.b@example.com',
-        phone: '+1234567894',
-        source: 'Other',
-        status: 'contacted',
-        notes: 'Sent pricing details'
-      }
-    ];
+    const leads = await Lead.bulkCreate(sampleLeads);
+    console.log(`📊 Created ${leads.length} sample leads`);
 
-    await Lead.bulkCreate(sampleLeads);
-    console.log(`📊 Created ${sampleLeads.length} sample leads`);
+    console.log('\n✅ Database seeded successfully!');
+    console.log('\n🚀 You can now login with:');
+    console.log('   Email: demo@admin.com');
+    console.log('   Password: demo123');
 
-    console.log('\n✨ Database seeded successfully!');
-    console.log('\n🚀 You can now run: npm run dev');
-    
     process.exit(0);
   } catch (error) {
     console.error('❌ Error seeding database:', error);
@@ -87,4 +116,5 @@ const seedDatabase = async () => {
   }
 };
 
+// Run the seed function
 seedDatabase();

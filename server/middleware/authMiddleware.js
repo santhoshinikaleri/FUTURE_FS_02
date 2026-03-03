@@ -1,38 +1,38 @@
 const jwt = require('jsonwebtoken');
+const Admin = require('../models/Admin');
 
 /**
- * Authentication Middleware
- * Protects routes by verifying JWT token
+ * Middleware to protect routes - Verify JWT token
  */
-const authMiddleware = (req, res, next) => {
-  try {
-    console.log('🔐 Auth check for:', req.method, req.path);
-    console.log('📋 Headers:', req.headers.authorization);
-    
-    // Get token from header
-    const token = req.header('Authorization')?.replace('Bearer ', '');
+const protect = async (req, res, next) => {
+  let token;
 
-    if (!token) {
-      console.log('❌ No token provided');
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Access denied. No token provided.' 
+  // Check if token exists in Authorization header
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    try {
+      // Get token from header
+      token = req.headers.authorization.split(' ')[1];
+
+      // Verify token
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      // Get admin from token (exclude password)
+      req.admin = await Admin.findByPk(decoded.id, {
+        attributes: { exclude: ['password'] }
       });
-    }
 
-    console.log('🔑 Token received, verifying...');
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log('✅ Token valid for admin:', decoded.email);
-    req.admin = decoded;
-    next();
-  } catch (error) {
-    console.log('❌ Token verification failed:', error.message);
-    res.status(401).json({ 
-      success: false, 
-      message: 'Invalid or expired token.' 
-    });
+      if (!req.admin) {
+        return res.status(401).json({ message: 'Not authorized, admin not found' });
+      }
+
+      next();
+    } catch (error) {
+      console.error('Token verification error:', error);
+      return res.status(401).json({ message: 'Not authorized, token failed' });
+    }
+  } else {
+    return res.status(401).json({ message: 'Not authorized, no token provided' });
   }
 };
 
-module.exports = authMiddleware;
+module.exports = { protect };

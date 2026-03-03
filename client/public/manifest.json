@@ -1,6 +1,6 @@
 {
   "short_name": "Mini CRM",
-  "name": "Mini CRM - Lead Management System",
+  "name": "Mini CRM - Lead Management",
   "icons": [
     {
       "src": "favicon.ico",
@@ -10,7 +10,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#6366f1",
-  "background_color": "#ffffff",
-  "description": "A modern lead management CRM system"
+  "theme_color": "#4F46E5",
+  "background_color": "#ffffff"
 }

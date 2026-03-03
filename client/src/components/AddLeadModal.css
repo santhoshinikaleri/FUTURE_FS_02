@@ -1,0 +1,128 @@
+.add-lead-modal {
+  max-width: 550px;
+}
+
+.add-lead-modal .form-group {
+  margin-bottom: 20px;
+}
+
+.add-lead-modal .form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E293B;
+  margin-bottom: 8px;
+}
+
+.add-lead-modal .form-group input,
+.add-lead-modal .form-group select,
+.add-lead-modal .form-group textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #E2E8F0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.add-lead-modal .form-group input:focus,
+.add-lead-modal .form-group select:focus,
+.add-lead-modal .form-group textarea:focus {
+  outline: none;
+  border-color: #06B6D4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+}
+
+.add-lead-modal .form-group input::placeholder,
+.add-lead-modal .form-group textarea::placeholder {
+  color: #CBD5E1;
+}
+
+.add-lead-modal .form-group input.error {
+  border-color: #EF4444;
+}
+
+.add-lead-modal .form-group input.error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.add-lead-modal .error-text {
+  display: block;
+  color: #EF4444;
+  font-size: 13px;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.add-lead-modal .form-group textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.add-lead-modal .form-group select {
+  cursor: pointer;
+}
+
+.add-lead-modal .modal-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.add-lead-modal .cancel-btn {
+  padding: 12px 24px;
+  background: #F1F5F9;
+  color: #64748B;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+}
+
+.add-lead-modal .cancel-btn:hover {
+  background: #E2E8F0;
+  color: #1E293B;
+}
+
+.add-lead-modal .submit-btn {
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+}
+
+.add-lead-modal .submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.5);
+}
+
+.add-lead-modal .submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .add-lead-modal .modal-footer {
+    flex-direction: column;
+  }
+
+  .add-lead-modal .cancel-btn,
+  .add-lead-modal .submit-btn {
+    width: 100%;
+  }
+}

@@ -1,71 +1,68 @@
 const express = require('express');
-const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { Op } = require('sequelize');
 const Lead = require('../models/Lead');
-const authMiddleware = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
+
+const router = express.Router();
 
 /**
  * @route   GET /api/leads
- * @desc    Get all leads with filtering and sorting
- * @access  Protected
+ * @desc    Get all leads with optional filters
+ * @access  Private
  */
-router.get('/', authMiddleware, async (req, res) => {
+router.get('/', protect, async (req, res) => {
   try {
-    console.log('📊 Fetching leads for admin:', req.admin?.email);
     const { status, search, sortBy = 'createdAt', order = 'DESC' } = req.query;
-
-    // Build query
+    
+    // Build where clause
     let where = {};
     
+    // Filter by status
     if (status && status !== 'all') {
       where.status = status;
     }
-
+    
+    // Search by name or email
     if (search) {
       where[Op.or] = [
         { name: { [Op.like]: `%${search}%` } },
         { email: { [Op.like]: `%${search}%` } }
       ];
     }
-
+    
     // Execute query with sorting
     const leads = await Lead.findAll({
       where,
       order: [[sortBy, order.toUpperCase()]]
     });
-
-    console.log(`✅ Found ${leads.length} leads`);
+    
     res.json({
       success: true,
       count: leads.length,
-      leads
+      data: leads
     });
   } catch (error) {
-    console.error('❌ Get leads error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error fetching leads',
-      error: error.message 
-    });
+    console.error('Get leads error:', error);
+    res.status(500).json({ message: 'Server error while fetching leads' });
   }
 });
 
 /**
  * @route   GET /api/leads/stats
  * @desc    Get lead statistics
- * @access  Protected
+ * @access  Private
  */
-router.get('/stats', authMiddleware, async (req, res) => {
+router.get('/stats', protect, async (req, res) => {
   try {
     const total = await Lead.count();
     const newLeads = await Lead.count({ where: { status: 'new' } });
     const contacted = await Lead.count({ where: { status: 'contacted' } });
     const converted = await Lead.count({ where: { status: 'converted' } });
-
+    
     res.json({
       success: true,
-      stats: {
+      data: {
         total,
         new: newLeads,
         contacted,
@@ -74,41 +71,62 @@ router.get('/stats', authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error('Get stats error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error fetching statistics' 
+    res.status(500).json({ message: 'Server error while fetching statistics' });
+  }
+});
+
+/**
+ * @route   GET /api/leads/:id
+ * @desc    Get single lead by ID
+ * @access  Private
+ */
+router.get('/:id', protect, async (req, res) => {
+  try {
+    const lead = await Lead.findByPk(req.params.id);
+    
+    if (!lead) {
+      return res.status(404).json({ message: 'Lead not found' });
+    }
+    
+    res.json({
+      success: true,
+      data: lead
     });
+  } catch (error) {
+    console.error('Get lead error:', error);
+    res.status(500).json({ message: 'Server error while fetching lead' });
   }
 });
 
 /**
  * @route   POST /api/leads
  * @desc    Create a new lead
- * @access  Protected (Admin only)
+ * @access  Public (for contact form) / Private
  */
 router.post(
   '/',
-  authMiddleware,
   [
     body('name').notEmpty().withMessage('Name is required'),
     body('email').isEmail().withMessage('Please enter a valid email'),
-    body('phone').optional(),
     body('source').optional().isIn(['Website', 'LinkedIn', 'Referral', 'Other'])
   ],
   async (req, res) => {
+    // Validate input
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { name, email, phone, source, notes } = req.body;
+
     try {
-      // Validate input
-      const errors = validationResult(req);
-      if (!errors.isEmpty()) {
-        return res.status(400).json({ 
-          success: false, 
-          errors: errors.array() 
-        });
+      // Check if lead already exists
+      const existingLead = await Lead.findOne({ where: { email } });
+      if (existingLead) {
+        return res.status(400).json({ message: 'Lead with this email already exists' });
       }
 
-      const { name, email, phone, source, notes } = req.body;
-
-      // Create new lead
+      // Create lead
       const lead = await Lead.create({
         name,
         email,
@@ -119,91 +137,73 @@ router.post(
 
       res.status(201).json({
         success: true,
-        message: 'Lead created successfully',
-        lead
+        data: lead
       });
     } catch (error) {
       console.error('Create lead error:', error);
-      res.status(500).json({ 
-        success: false, 
-        message: 'Error creating lead' 
-      });
+      res.status(500).json({ message: 'Server error while creating lead' });
     }
   }
 );
 
 /**
  * @route   PUT /api/leads/:id
- * @desc    Update a lead
- * @access  Protected
+ * @desc    Update lead
+ * @access  Private
  */
-router.put('/:id', authMiddleware, async (req, res) => {
+router.put('/:id', protect, async (req, res) => {
   try {
-    const { status, notes, name, email, phone, source } = req.body;
-
-    // Find lead
     const lead = await Lead.findByPk(req.params.id);
     
     if (!lead) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'Lead not found' 
-      });
+      return res.status(404).json({ message: 'Lead not found' });
     }
-
+    
+    const { name, email, phone, source, status, notes } = req.body;
+    
     // Update fields
     const updateData = {};
-    if (status) updateData.status = status;
-    if (notes !== undefined) updateData.notes = notes;
-    if (name) updateData.name = name;
-    if (email) updateData.email = email;
+    if (name !== undefined) updateData.name = name;
+    if (email !== undefined) updateData.email = email;
     if (phone !== undefined) updateData.phone = phone;
-    if (source) updateData.source = source;
-
+    if (source !== undefined) updateData.source = source;
+    if (status !== undefined) updateData.status = status;
+    if (notes !== undefined) updateData.notes = notes;
+    
     await lead.update(updateData);
-
+    
     res.json({
       success: true,
-      message: 'Lead updated successfully',
-      lead
+      data: lead
     });
   } catch (error) {
     console.error('Update lead error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error updating lead' 
-    });
+    res.status(500).json({ message: 'Server error while updating lead' });
   }
 });
 
 /**
  * @route   DELETE /api/leads/:id
- * @desc    Delete a lead
- * @access  Protected
+ * @desc    Delete lead
+ * @access  Private
  */
-router.delete('/:id', authMiddleware, async (req, res) => {
+router.delete('/:id', protect, async (req, res) => {
   try {
     const lead = await Lead.findByPk(req.params.id);
-
+    
     if (!lead) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'Lead not found' 
-      });
+      return res.status(404).json({ message: 'Lead not found' });
     }
-
+    
     await lead.destroy();
-
+    
     res.json({
       success: true,
       message: 'Lead deleted successfully'
     });
   } catch (error) {
     console.error('Delete lead error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error deleting lead' 
-    });
+    res.status(500).json({ message: 'Server error while deleting lead' });
   }
 });
 
