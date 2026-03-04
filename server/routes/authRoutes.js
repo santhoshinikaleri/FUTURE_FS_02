@@ -129,4 +129,48 @@ router.get('/me', protect, async (req, res) => {
   }
 });
 
+/**
+ * @route   PUT /api/auth/update-profile
+ * @desc    Update admin profile (name and email)
+ * @access  Private
+ */
+router.put('/update-profile', protect, async (req, res) => {
+  try {
+    const { name, email } = req.body;
+    const admin = await Admin.findByPk(req.admin.id);
+
+    if (!admin) {
+      return res.status(404).json({ message: 'Admin not found' });
+    }
+
+    // Update fields if provided
+    if (name) admin.name = name;
+    if (email) {
+      // Check if email is already taken by another admin
+      const emailExists = await Admin.findOne({ 
+        where: { 
+          email,
+          id: { [require('sequelize').Op.ne]: req.admin.id }
+        } 
+      });
+      if (emailExists) {
+        return res.status(400).json({ message: 'Email already in use' });
+      }
+      admin.email = email;
+    }
+
+    await admin.save();
+
+    res.json({
+      id: admin.id,
+      name: admin.name,
+      email: admin.email,
+      message: 'Profile updated successfully'
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 module.exports = router;
